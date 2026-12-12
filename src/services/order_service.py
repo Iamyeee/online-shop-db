@@ -87,3 +87,29 @@ def update_order_status(session: Session, order_id: int, new_status: str) -> Ord
     order.status = new_status
     session.flush()
     return order
+
+
+def delete_pending_order(session: Session, order_id: int) -> None:
+    order = session.scalars(
+        select(Order).where(Order.id == order_id).with_for_update()
+    ).one_or_none()
+    if order is None:
+        raise NotFoundError(f"order {order_id} not found")
+    if order.status != "pending":
+        raise InvalidStatusTransitionError(
+            f"only pending orders can be deleted, order {order_id} is '{order.status}'"
+        )
+
+    product_ids = sorted(item.product_id for item in order.items)
+    products = session.scalars(
+        select(Product)
+        .where(Product.id.in_(product_ids))
+        .order_by(Product.id)
+        .with_for_update()
+    ).all()
+    by_id = {p.id: p for p in products}
+    for item in order.items:
+        by_id[item.product_id].stock += item.quantity
+
+    session.delete(order)
+    session.flush()
