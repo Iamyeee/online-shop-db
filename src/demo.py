@@ -81,7 +81,7 @@ def main():
         title("8. SELECT: товари категорії та пошук")
         print([p.name for p in get_products_by_category(session, product.category_id)])
         print([p.name for p in search_products(session, "демо")])
-        print(len(get_orders_by_status(session, "pending")), "замовлень у статусі pending")
+        print("замовлень у статусі pending:", len(get_orders_by_status(session, "pending")))
 
         title("9. АНАЛІТИКА")
         for row in monthly_revenue_by_category(session)[:3]:

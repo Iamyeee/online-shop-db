@@ -13,15 +13,15 @@ def change_product_price(
     try:
         new_price = Decimal(str(new_price))
     except InvalidOperation:
-        raise ValidationError("price must be a number")
+        raise ValidationError("ціна має бути числом")
     if new_price < 0:
-        raise ValidationError("price must not be negative")
+        raise ValidationError("ціна не може бути від'ємною")
 
     product = session.get(Product, product_id)
     if product is None:
-        raise NotFoundError(f"product {product_id} not found")
+        raise NotFoundError(f"товар {product_id} не знайдено")
     if product.price == new_price:
-        raise ValidationError("new price is equal to the current price")
+        raise ValidationError("нова ціна збігається з поточною")
 
     old_price = product.price
     result = session.execute(
@@ -31,7 +31,7 @@ def change_product_price(
     )
     if result.rowcount == 0:
         raise ConcurrentUpdateError(
-            f"product {product_id} was changed by someone else, reload and retry"
+            f"товар {product_id} змінив хтось інший, оновіть дані та повторіть"
         )
 
     session.add(

@@ -10,7 +10,7 @@ def deactivate_customer(session: Session, customer_id: int) -> Customer:
         select(Customer).where(Customer.id == customer_id).with_for_update()
     ).one_or_none()
     if customer is None or customer.deleted_at is not None:
-        raise NotFoundError(f"customer {customer_id} not found")
+        raise NotFoundError(f"клієнта {customer_id} не знайдено")
 
     pending = session.scalar(
         select(func.count())
@@ -19,7 +19,8 @@ def deactivate_customer(session: Session, customer_id: int) -> Customer:
     )
     if pending:
         raise ValidationError(
-            f"customer {customer_id} has {pending} pending orders, cancel them first"
+            f"у клієнта {customer_id} є незавершені замовлення ({pending}), "
+            f"спочатку скасуйте їх"
         )
 
     customer.deleted_at = func.now()
