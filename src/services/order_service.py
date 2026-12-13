@@ -21,7 +21,7 @@ def create_order_with_items(session: Session, customer_id: int, items: list[dict
 
     customer = session.get(Customer, customer_id)
     if customer is None or customer.deleted_at is not None:
-        raise NotFoundError(f"customer {customer_id} not found")
+        raise NotFoundError(f"клієнта {customer_id} не знайдено")
 
     product_ids = sorted(item["product_id"] for item in items)
     products = session.scalars(
@@ -34,14 +34,14 @@ def create_order_with_items(session: Session, customer_id: int, items: list[dict
 
     missing = set(product_ids) - set(by_id)
     if missing:
-        raise NotFoundError(f"products not found: {sorted(missing)}")
+        raise NotFoundError(f"товари не знайдено: {sorted(missing)}")
 
     for item in items:
         product = by_id[item["product_id"]]
         if product.stock < item["quantity"]:
             raise InsufficientStockError(
-                f"not enough stock for '{product.name}': "
-                f"requested {item['quantity']}, available {product.stock}"
+                f"недостатньо товару '{product.name}': "
+                f"запрошено {item['quantity']}, доступно {product.stock}"
             )
 
     order = Order(customer_id=customer_id, status="pending")
@@ -65,11 +65,12 @@ def update_order_status(session: Session, order_id: int, new_status: str) -> Ord
         select(Order).where(Order.id == order_id).with_for_update()
     ).one_or_none()
     if order is None:
-        raise NotFoundError(f"order {order_id} not found")
+        raise NotFoundError(f"замовлення {order_id} не знайдено")
 
     if new_status not in ALLOWED_TRANSITIONS.get(order.status, set()):
         raise InvalidStatusTransitionError(
-            f"cannot change order {order_id} from '{order.status}' to '{new_status}'"
+            f"неможливо змінити статус замовлення {order_id} "
+            f"з '{order.status}' на '{new_status}'"
         )
 
     if new_status == "cancelled":
@@ -94,10 +95,11 @@ def delete_pending_order(session: Session, order_id: int) -> None:
         select(Order).where(Order.id == order_id).with_for_update()
     ).one_or_none()
     if order is None:
-        raise NotFoundError(f"order {order_id} not found")
+        raise NotFoundError(f"замовлення {order_id} не знайдено")
     if order.status != "pending":
         raise InvalidStatusTransitionError(
-            f"only pending orders can be deleted, order {order_id} is '{order.status}'"
+            f"можна видаляти лише замовлення в статусі pending, "
+            f"замовлення {order_id} має статус '{order.status}'"
         )
 
     product_ids = sorted(item.product_id for item in order.items)
