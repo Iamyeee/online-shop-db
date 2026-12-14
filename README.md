@@ -8,7 +8,7 @@
 
 ## Команда
 
-- Iamyeee (індивідуальна робота)
+- Притков Єгор, група ІМ-54 (індивідуальна робота)
 
 ## Технологічний стек
 
@@ -33,7 +33,8 @@
    ```
    docker compose up -d --build
    ```
-4. Застосувати міграції (схема, індекси, демо-дані):
+   
+4. Застосувати міграції (схема, індекси, демо-дані) до основної та тестової баз:
    ```
    docker compose exec app python -m src.migrate
    docker compose exec app python -m src.migrate test
@@ -59,6 +60,16 @@ docker compose exec app python -m pytest test/integration/test_order_creation.py
 docker compose exec app python -m pytest --cov=src --cov-report=term-missing
 ```
 
+Поточний результат: 41 тест, усі проходять, покриття коду 86% (демо-скрипт виключено з підрахунку через `.coveragerc`).
+
+## Демо
+
+Скрипт показує всі сценарії на живій базі й наприкінці скасовує зміни (ROLLBACK):
+
+```
+docker compose exec app python -m src.demo
+```
+
 ## Структура проєкту
 
 ```
@@ -68,6 +79,7 @@ src/services/      бізнес-логіка: створення, оновлен
 src/repositories/  SELECT-запити та аналітика
 src/db.py          підключення та session_scope (commit/rollback)
 src/migrate.py     запуск міграцій
+src/demo.py        демо-скрипт
 src/exceptions.py  власні помилки
 test/integration/  інтеграційні тести на тестовій БД
 test/unit/         модульні тести
@@ -83,6 +95,11 @@ docs/              schema.md, queries.md
 | Оновлення | `change_product_price` | оптимістичне блокування за `version`, запис у `price_history` |
 | Видалення (soft) | `deactivate_customer` | `deleted_at`, дані лишаються для аналітики |
 | Видалення (hard) | `delete_pending_order` | фізичне видалення, позиції видаляються каскадом |
+
+## Запити
+
+- Прості: товари категорії з сортуванням і пагінацією, пошук `ILIKE`, замовлення за статусом з JOIN на клієнтів.
+- Аналітичні: щомісячний дохід за категоріями, топ-3 товари в категорії, сегментація клієнтів (VIP / Regular / Occasional).
 
 ## Приклад використання
 
